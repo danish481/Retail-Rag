@@ -1,0 +1,33 @@
+# The Nexus: Retail Intelligence & Forecasting Engine
+
+The Nexus is a hybrid Machine Learning architecture designed to modernize inventory management and sales forecasting for a localized retail business (Tiara Matching Center). 
+
+This repository documents the evolution of the system from a basic Retrieval-Augmented Generation (RAG) prototype to a production-ready, agentic data pipeline destined for WhatsApp and web deployment.
+
+## 🏗️ Phase 1 Architecture: Vector RAG & Its Limitations
+The initial build focused on extracting insights from unstructured daily sales PDFs and invoices.
+
+* **Embedding Model:** `all-MiniLM-L6-v2` (Running locally via HuggingFace for zero-cost, private inference).
+* **Vector Database:** FAISS (Facebook AI Similarity Search) for dense vector indexing.
+* **LLM:** Google Gemini via LangChain for semantic synthesis.
+
+### ⚠️ The "Top-K" Aggregation Flaw (Why Basic RAG Fails in Retail)
+While the Vector RAG pipeline excelled at "Needle in a Haystack" queries (e.g., *“What is the GST number for Surat Silk Mills?”*), it fundamentally failed at SQL-like aggregations. 
+
+When asked, *“How much cotton lining was sold in December?”*, the LLM confidently answered "15 meters" instead of the true value of 800+ meters. This is due to the **Top-K Retrieval Limit**. To manage token context limits, the vector database only feeds the top 5 most relevant document chunks to the LLM. The model accurately summed the 5 receipts it was allowed to see, but remained completely blind to the other 99% of the month's data. 
+
+**Conclusion:** Vector RAG is strictly for unstructured semantic search, not numerical data analytics. 
+
+## 📈 Phase 2 Architecture: Time-Series Forecasting
+To handle actual business mathematics and predict future inventory demand, numerical data was routed away from the LLM and into a dedicated statistical model.
+
+* **Model:** Facebook Prophet
+* **Feature Engineering:** Injected custom Mumbai-specific seasonality DataFrames (Ganesh Chaturthi, Diwali, Wedding Season) to train the model to anticipate localized demand spikes, rather than treating them as anomalies.
+
+## 🚀 Phase 3 Roadmap: The Agentic Upgrade (Current Focus)
+To solve the Top-K aggregation flaw and prepare The Nexus for real-world deployment via WhatsApp and a Streamlit Admin UI, the system is being upgraded to an **Agentic Workflow**.
+
+Instead of a simple Vector Chain, the system will utilize a **LangChain Pandas DataFrame Agent**. When a user asks an aggregate mathematical question, the LLM will act as a reasoning engine to dynamically write and execute Python code against the structured sales database, returning 100% accurate inventory counts.
+
+---
+*Built with FastAPI, LangChain, FAISS, Prophet, and Streamlit.*
